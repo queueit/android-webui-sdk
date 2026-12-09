@@ -3,6 +3,7 @@ package com.queue_it.androidsdk;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
@@ -179,9 +180,19 @@ public class QueueActivityBase {
         }
 
         final ProgressBar progressBar = _context.findViewById(R.id.progressBar);
+        boolean webViewTransparent = options.isWebViewTransparent();
+        if (webViewTransparent && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            // The transparent WebView no longer covers the loading bar: hide its white track
+            // so only the progress line shows over the app's background.
+            progressBar.setProgressBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+        }
 
         FrameLayout layout = _context.findViewById(R.id.relativeLayout);
         webview = new WebView(_context);
+        if (webViewTransparent) {
+            // Show the app's window background instead of white until the page paints.
+            webview.setBackgroundColor(Color.TRANSPARENT);
+        }
         layout.addView(webview);
         previousWebView = webview;
         webview.getSettings().setJavaScriptEnabled(true);
@@ -227,8 +238,15 @@ public class QueueActivityBase {
     }
 
     private void readActivityExtras(Bundle savedInstanceState) {
+        Bundle extras = _context.getIntent().getExtras();
+        // The options are not part of the saved instance state, so always read them
+        // from the Intent, which survives rotation and process death.
+        QueueItEngineOptions intentOptions = extras != null
+                ? (QueueItEngineOptions) extras.getParcelable("options")
+                : null;
+        options = intentOptions != null ? intentOptions : QueueItEngineOptions.getDefault();
+
         if (savedInstanceState == null) {
-            Bundle extras = _context.getIntent().getExtras();
             if (extras == null) {
                 queueUrl = null;
                 targetUrl = null;
@@ -238,7 +256,6 @@ public class QueueActivityBase {
                 targetUrl = extras.getString("targetUrl");
                 webViewUserAgent = extras.getString("webViewUserAgent");
                 uriOverrider.setUserId(extras.getString("userId"));
-                options = (QueueItEngineOptions)extras.getParcelable("options");
                 waitingRoomDomain = extras.getString("waitingRoomDomain");
                 queuePathPrefix = extras.getString("queuePathPrefix");
             }

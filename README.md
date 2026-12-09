@@ -16,7 +16,7 @@ This whitepaper contains the needed information to perform a successful integrat
 Using Gradle:
 
 ```gradle
-implementation 'com.queue-it.androidsdk:webui:3.0.0'
+implementation 'com.queue-it.androidsdk:webui:3.1.0'
 ```
 
 > **Artifact renamed in 3.0.0.** The SDK is now published as `com.queue-it.androidsdk:webui`. The previous artifact ids `com.queue-it.androidsdk:library` and `com.queue-it.androidsdk:library-androidx` are **discontinued** and relocate to `:webui` — update your dependency to the coordinate above.
@@ -327,11 +327,45 @@ options.setBackButtonDisabledFromWR(true);
 // (the same value QueueITEngine uses) as the webViewUserAgent of showQueue.
 options.setSdkUserAgent("<user-agent>");
 
+// Use this if you want your app's theme background, instead of white, to show while the waiting room loads.
+// See "Transparent waiting room background" below. Off by default.
+options.setWebViewTransparent(true);
+
 // ------ //
 
 // If null is provided for the QueueItEngineOptions, the default options will be used:
 QueueItEngineOptions.getDefault();
 ```
+
+#### Transparent waiting room background
+
+By default the waiting room WebView has a white background, so the screen briefly shows white when the waiting room opens, until the waiting room page paints. To avoid that white frame, turn on `webViewTransparent` (available from SDK 3.1.0):
+
+```java
+QueueItEngineOptions options = QueueItEngineOptions.getDefault();
+options.setWebViewTransparent(true);
+QueueITWaitingRoomView queueITWaitingRoomView = new QueueITWaitingRoomView(YourActivity.this, queueListener, options);
+queueITWaitingRoomView.showQueue(queueTryPassResult, UserAgentManager.getUserAgent());
+```
+
+If you still use the legacy `QueueITEngine`, pass the same options as its last constructor argument:
+
+```java
+QueueITEngine engine = new QueueITEngine(activity, customerId, eventOrAliasId,
+        layoutName, language, waitingRoomDomain, queuePathPrefix, queueListener, options);
+```
+
+With the option on, the screen shows your app's theme background (its `android:windowBackground`) until the waiting room page paints. On Android 5.0 and later, the loading bar shows only its blue progress line, without the white track. No manifest change is needed: the SDK declares no theme for `QueueActivity`, so your app's theme applies to it. The setting is kept when the waiting room screen is rotated or recreated by Android.
+
+If you want a different background on the waiting room screen than in the rest of your app, give `QueueActivity` its own theme in your `AndroidManifest.xml`:
+
+```xml
+<activity
+    android:name="com.queue_it.androidsdk.QueueActivity"
+    android:theme="@style/Theme.App.WaitingRoom" />
+```
+
+> **Note:** the WebView stays transparent for the whole time the waiting room is shown. A waiting room template that does not set a page background then shows your app's background behind it instead of white. Check that your waiting room stays readable over your app's background before you turn this on.
 
 ### Recovering a queue pass after the app is killed (process death)
 

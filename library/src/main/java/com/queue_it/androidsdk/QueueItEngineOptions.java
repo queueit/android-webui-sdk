@@ -6,6 +6,7 @@ import android.os.Parcelable;
 public class QueueItEngineOptions implements Parcelable {
     private boolean disableBackButtonFromWR;
     private String sdkUserAgent;
+    private boolean webViewTransparent;
 
     public QueueItEngineOptions() {
     }
@@ -28,6 +29,7 @@ public class QueueItEngineOptions implements Parcelable {
     protected QueueItEngineOptions(Parcel in) {
         disableBackButtonFromWR = in.readInt() != 0;
         sdkUserAgent = in.readString();
+        webViewTransparent = in.readInt() != 0;
     }
 
     public static final Creator<QueueItEngineOptions> CREATOR = new Creator<QueueItEngineOptions>() {
@@ -74,6 +76,24 @@ public class QueueItEngineOptions implements Parcelable {
         this.sdkUserAgent = sdkUserAgent;
     }
 
+    /**
+     * Whether the waiting room WebView is drawn with a transparent background instead of
+     * the default white one. Off by default.
+     */
+    public boolean isWebViewTransparent() {
+        return webViewTransparent;
+    }
+
+    /**
+     * Draws the waiting room WebView with a transparent background, so the screen shows your
+     * app's theme background ({@code android:windowBackground}) instead of white until the
+     * waiting room page paints. Waiting room templates without a page background then show
+     * your app's background behind them for the whole session.
+     */
+    public void setWebViewTransparent(boolean webViewTransparent) {
+        this.webViewTransparent = webViewTransparent;
+    }
+
     public static QueueItEngineOptions getDefault() {
         return new QueueItEngineOptions(true, "");
     }
@@ -87,5 +107,6 @@ public class QueueItEngineOptions implements Parcelable {
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeInt(this.disableBackButtonFromWR ? 1 : 0);
         dest.writeString(this.sdkUserAgent);
+        dest.writeInt(this.webViewTransparent ? 1 : 0);
     }
 }
